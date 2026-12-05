@@ -8,7 +8,10 @@ include(cmake/headerlist.cmake)
 include(cmake/sourcelist.cmake)
 
 find_package(CommonLibSSE CONFIG REQUIRED)
-add_commonlibsse_plugin(${PROJECT_NAME} SOURCES ${headers} ${sources})
+add_commonlibsse_plugin(${PROJECT_NAME}
+    SOURCES ${headers} ${sources}
+    AUTHOR "k0mp1ex"
+)
 target_compile_features(${PROJECT_NAME} PRIVATE cxx_std_23)
 target_precompile_headers(${PROJECT_NAME} PRIVATE src/PCH.h)
 

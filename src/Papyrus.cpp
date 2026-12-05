@@ -93,7 +93,7 @@ namespace {
                                      actorReference->GetDisplayFullName());
                         if (actor == actorReference) {
                             logger::debug("They are equal! Returning aliasID {} with aliasName: {}", i,
-                                         alias->aliasName);
+                                         alias->aliasName.c_str());
                             return i;
                         }
                     }
@@ -109,7 +109,7 @@ namespace {
             if (auto alias = quest->aliases[i]; alias) {
                 if (auto reference = skyrim_cast<RE::BGSRefAlias*>(alias); reference) {
                     if (auto actorReference = reference->GetActorReference(); !actorReference) {
-                        logger::debug("Slot available: {} with aliasName: {}", i, alias->aliasName);
+                        logger::debug("Slot available: {} with aliasName: {}", i, alias->aliasName.c_str());
                         return i;
                     }
                 }

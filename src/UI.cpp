@@ -10,7 +10,7 @@ namespace kxWhereAreYou::UI {
         public:
             ~MessageBoxResultCallback() override = default;
             explicit MessageBoxResultCallback(std::function<void(unsigned int)> callback) : _callback(std::move(callback)) {}
-            void Run(RE::IMessageBoxCallback::Message message) override { _callback(static_cast<unsigned int>(message)); }
+            void Run(std::uint8_t message) override { _callback(static_cast<unsigned int>(message)); }
         };
 
         void Show(const std::string& bodyText, const std::vector<std::string>& buttonTextValues, const std::function<void(unsigned int)>& callback) {
@@ -20,9 +20,9 @@ namespace kxWhereAreYou::UI {
             auto* messagebox = factory->Create();
             RE::BSTSmartPointer<RE::IMessageBoxCallback> messageCallback = RE::make_smart<MessageBoxResultCallback>(callback);
             messagebox->callback = messageCallback;
-            messagebox->bodyText = bodyText;
+            messagebox->bodyText = bodyText.c_str();
             for (const auto& text : buttonTextValues) messagebox->buttonText.push_back(text.c_str());
-            messagebox->QueueMessage();
+            RE::MessageBoxMenu::QueueMessage(messagebox);
         }
     }
 
