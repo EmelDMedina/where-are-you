@@ -191,19 +191,33 @@ Debe mostrar la versión de MSVC. Si no lo hace, revisa que la ruta de `vswhere.
 
 #### 7. Configurar y compilar
 
+Usa el script incluido (recomendado, porque corrige `VCPKG_ROOT` y localiza `ninja` si Visual Studio lo tiene instalado pero no está en el `PATH`):
+
 ```powershell
 cd C:\dev\where-are-you
+.\scripts\build.ps1 -Preset release
+```
+
+Si prefieres hacerlo manualmente:
+
+```powershell
+cd C:\dev\where-are-you
+$env:VCPKG_ROOT = 'C:\dev\vcpkg'   # importante: evita el vcpkg incluido en Visual Studio
+
+# Si cmake dice que no encuentra Ninja:
+$ninja = Get-ChildItem 'C:\BuildTools\Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja' -Filter ninja.exe -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($ninja) { $env:PATH = "$($ninja.DirectoryName);$env:PATH" }
+
+Remove-Item -Recurse -Force .\build\release, .\vcpkg_installed -ErrorAction SilentlyContinue
 cmake --preset release
 cmake --build build/release
 ```
 
-También puedes usar el script incluido:
-
-```powershell
-.\scripts\build.ps1 -Preset release
-```
-
 La primera configuración descarga y compila CommonLibSSE-NG y sus dependencias, por lo que puede tardar entre 15 y 30 minutos y requiere conexión a Internet. Las siguientes compilaciones son mucho más rápidas.
+
+> **Importante:** abre PowerShell y ejecuta estos comandos dentro de la carpeta del proyecto (`C:\dev\where-are-you`). No ejecutes `cmake --preset release` desde `C:\Windows\System32`.
+>
+> **Si ves `CMAKE_MAKE_PROGRAM is not set / Ninja` o `builtin-baseline ... not a valid commit`:** normalmente PowerShell está usando el `vcpkg` que trae Visual Studio (`C:\Program Files (x86)\Microsoft Visual Studio\...`) en lugar de `C:\dev\vcpkg`. Usa `scripts/build.ps1` o fuerza `$env:VCPKG_ROOT='C:\dev\vcpkg'` y borra `build/release` y `vcpkg_installed` antes de volver a configurar.
 
 #### 8. Verificar la salida
 

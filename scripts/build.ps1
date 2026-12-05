@@ -10,6 +10,11 @@ $root = Split-Path -Parent $PSScriptRoot
 Push-Location $root
 
 try {
+    $defaultVcpkgRoot = 'C:\dev\vcpkg'
+    if (-not $env:VCPKG_ROOT -and (Test-Path (Join-Path $defaultVcpkgRoot 'vcpkg.exe'))) {
+        $env:VCPKG_ROOT = $defaultVcpkgRoot
+    }
+
     if (-not $env:VCPKG_ROOT) {
         throw 'VCPKG_ROOT no está definido. Instala vcpkg y configura la variable de entorno antes de compilar.'
     }
@@ -34,6 +39,48 @@ try {
             -DevCmdArguments '-arch=x64 -host_arch=x64' | Out-Null
     }
 
+    # DevShell de Visual Studio puede sobrescribir VCPKG_ROOT con el vcpkg incluido en Build Tools.
+    # Preferimos el vcpkg instalado por el usuario (C:\dev\vcpkg) para usar el baseline/overlay del proyecto.
+    $vcpkgToolchain = Join-Path $env:VCPKG_ROOT 'scripts\buildsystems\vcpkg.cmake'
+    if ((-not (Test-Path $vcpkgToolchain)) -or ($env:VCPKG_ROOT -like '*\Microsoft Visual Studio\*')) {
+        if (Test-Path (Join-Path $defaultVcpkgRoot 'scripts\buildsystems\vcpkg.cmake')) {
+            Write-Host "Ajustando VCPKG_ROOT a '$defaultVcpkgRoot'..." -ForegroundColor Yellow
+            $env:VCPKG_ROOT = $defaultVcpkgRoot
+        }
+    }
+
+    $vcpkgToolchain = Join-Path $env:VCPKG_ROOT 'scripts\buildsystems\vcpkg.cmake'
+    if (-not (Test-Path $vcpkgToolchain)) {
+        throw "No se encontró el toolchain de vcpkg en '$vcpkgToolchain'. Revisa VCPKG_ROOT."
+    }
+
+    if (-not (Get-Command ninja -ErrorAction SilentlyContinue)) {
+        $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+        $vsPath = $null
+        if (Test-Path $vswhere) {
+            $vsPath = & $vswhere -latest -products * `
+                -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 `
+                -property installationPath |
+                Select-Object -First 1
+        }
+
+        $ninja = $null
+        if ($vsPath) {
+            $ninjaDir = Join-Path $vsPath 'Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja'
+            if (Test-Path $ninjaDir) {
+                $ninja = Get-ChildItem $ninjaDir -Filter ninja.exe -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+            }
+        }
+
+        if (-not $ninja) {
+            throw "No se encontró 'ninja'. Instala Ninja o usa una Developer PowerShell de Visual Studio que lo incluya en PATH."
+        }
+
+        $env:PATH = "$($ninja.DirectoryName);$env:PATH"
+        Write-Host "Ninja detectado en: $($ninja.FullName)" -ForegroundColor DarkGray
+    }
+
+    Write-Host "Usando VCPKG_ROOT: $env:VCPKG_ROOT" -ForegroundColor DarkGray
     Write-Host "Configurando el preset '$Preset'..." -ForegroundColor Cyan
     cmake --preset $Preset
     if ($LASTEXITCODE -ne 0) {
