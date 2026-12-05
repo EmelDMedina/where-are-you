@@ -13,6 +13,7 @@ vcpkg_cmake_configure(
         -DCOMMONLIB_ENABLE_IPO=OFF
         -DSKSE_SUPPORT_PATCH_SAFETY=OFF
         -DSKSE_SUPPORT_XBYAK=OFF
+        -DENABLE_SKYRIM_VR=OFF
 )
 
 vcpkg_cmake_install()
