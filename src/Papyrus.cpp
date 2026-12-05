@@ -257,7 +257,7 @@ namespace {
     //Call Papyrus function
     void MoveToTarget(RE::Actor* npc, const std::string& commandStr, bool forceEnableNpc) {
         const auto skyrimVM = RE::SkyrimVM::GetSingleton();
-        auto vm = skyrimVM ? skyrimVM->impl : nullptr;
+        auto* vm = skyrimVM ? skyrimVM->GetVMRuntimeData().impl.get() : nullptr;
         if (vm) {
             RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> callback;
             RE::BSFixedString command { commandStr };
